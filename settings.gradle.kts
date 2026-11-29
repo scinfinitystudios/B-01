@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Project B-01"
+rootProject.name = "HSPANEL"
 include(":app")
