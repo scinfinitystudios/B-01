@@ -1,4 +1,4 @@
-name: Android build
+name: HSPANEL Android build
 
 on:
   push:
@@ -37,7 +37,7 @@ jobs:
       - name: Upload APK and AAB
         uses: actions/upload-artifact@v4
         with:
-          name: project-b-01-builds
+          name: hspanel-android-builds
           path: |
             app/build/outputs/apk/debug/*.apk
             app/build/outputs/bundle/release/*.aab
