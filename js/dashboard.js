@@ -31,6 +31,8 @@ async function uploadSelectedAvatar(){
 
 function publicUrl(){return new URL("bio.html?u="+encodeURIComponent(profile.username),location.href).href}
 const pageBackgrounds={"purple-galaxy":"radial-gradient(ellipse at 78% 5%,rgba(128,72,220,.35),transparent 55%),#100b1c","midnight":"linear-gradient(145deg,#080b16,#151c2c)","plum":"linear-gradient(145deg,#24102f,#51204f)","ocean":"linear-gradient(145deg,#071b2c,#123e50)","custom":"linear-gradient(145deg,#080808,#202020)"};
+const cardBackgrounds={"purple-galaxy":"linear-gradient(145deg,rgba(43,29,64,.96),rgba(20,14,32,.98))","deep-purple":"linear-gradient(145deg,#48236c,#21102f)","lavender":"linear-gradient(145deg,#624a83,#342544)","midnight":"linear-gradient(145deg,#20283b,#101522)","ocean":"linear-gradient(145deg,#16465b,#102536)","rose":"linear-gradient(145deg,#632b60,#2b1737)","custom":"linear-gradient(145deg,#252525,#101010)"};
+function previewCardBackground(){const value=$("cardBackground")?.value||"purple-galaxy";const preview=$("cardBackgroundPreview");if(preview)preview.style.background=cardBackgrounds[value]||cardBackgrounds["purple-galaxy"]}
 function previewPageBackground(){const value=$("pageBackground")?.value||"purple-galaxy";const preview=$("pageBackgroundPreview");if(preview)preview.style.background=pageBackgrounds[value]||pageBackgrounds["purple-galaxy"]}
 function renderPublish(){ $("publicAddress").textContent=profile.is_published?publicUrl():"Tu página todavía no está publicada."; $("publishBtn").textContent=profile.is_published?"Ocultar mi BioLINK":"Publicar mi BioLINK"; $("viewPublicBtn").classList.toggle("hidden",!profile.is_published);$("viewPublicBtn").href=publicUrl()}
 async function loadProfile(){
@@ -39,8 +41,8 @@ async function loadProfile(){
  if(!data){profileExists=false;showEditor();$("welcomeText").textContent="Completa tu perfil para comenzar.";
   $("username").value=(user.email||"usuario").split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g,"").slice(0,24)||"usuario";
   $("displayName").value=user.user_metadata?.display_name||"";
-  profile={id:user.id,username:$("username").value,display_name:"",bio:"",avatar_url:null,is_published:false,page_background:"purple-galaxy"};$("pageBackground").value="purple-galaxy";previewPageBackground();renderAvatar(null,$("displayName").value);
- }else{profileExists=true;profile=data;$("username").value=data.username;$("displayName").value=data.display_name;$("bioText").value=data.bio||"";$("pageBackground").value=data.page_background||"purple-galaxy";previewPageBackground();renderAvatar(data.avatar_url,data.display_name||data.username);}
+  profile={id:user.id,username:$("username").value,display_name:"",bio:"",avatar_url:null,is_published:false,page_background:"purple-galaxy"};$("pageBackground").value="purple-galaxy";$("cardBackground").value="purple-galaxy";previewPageBackground();previewCardBackground();renderAvatar(null,$("displayName").value);
+ }else{profileExists=true;profile=data;$("username").value=data.username;$("displayName").value=data.display_name;$("bioText").value=data.bio||"";$("pageBackground").value=data.page_background||"purple-galaxy";$("cardBackground").value=data.card_background||"purple-galaxy";previewPageBackground();previewCardBackground();renderAvatar(data.avatar_url,data.display_name||data.username);}
  $("welcomeText").textContent=user.email||"Sesión iniciada";
  renderPublish();await loadLinks();showEditor();
 }
@@ -218,6 +220,7 @@ $("avatarFile").addEventListener("change",e=>{
  img.onload=()=>URL.revokeObjectURL(previewUrl);
 });
 $("pageBackground").addEventListener("change",previewPageBackground);
+$("cardBackground").addEventListener("change",previewCardBackground);
 $("profileForm").addEventListener("submit",async e=>{
  e.preventDefault();clearMessage("editorStatus");
  const username=$("username").value.trim().toLowerCase();
@@ -225,7 +228,7 @@ $("profileForm").addEventListener("submit",async e=>{
  const submit=e.submitter;if(submit)submit.disabled=true;
  try{
   const avatar_url=await uploadSelectedAvatar();
-  const payload={id:user.id,username,display_name:$("displayName").value.trim(),bio:$("bioText").value.trim(),avatar_url,page_background:$("pageBackground").value};
+  const payload={id:user.id,username,display_name:$("displayName").value.trim(),bio:$("bioText").value.trim(),avatar_url,page_background:$("pageBackground").value,card_background:$("cardBackground").value};
   const {data,error}=await supabase.from("profiles").upsert(payload).select().single();
   if(error)throw error;
   profile={...profile,...data};profileExists=true;
