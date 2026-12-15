@@ -1,3 +1,61 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#100b1c"><title>BioLINK | BioLink Pro</title><link rel="stylesheet" href="css/style.css?v=purple-galaxy-20261215"><style>
-.public-wrap{width:min(440px,calc(100% - 32px));margin:55px auto;text-align:center}.public-card{padding:30px 23px;border:1px solid var(--border);border-radius:26px;background:linear-gradient(145deg,#261b39,#171024);box-shadow:0 24px 80px #0007}.public-avatar{width:92px;height:92px;margin:0 auto 15px;border-radius:50%;object-fit:cover;border:2px solid #c49aff}.public-initial{width:92px;height:92px;margin:0 auto 15px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#c18bff,#7041bd);font-size:30px;font-weight:900}.public-bio{color:var(--muted);font-size:13px;white-space:pre-wrap}.public-link{display:block;padding:15px;margin:12px 0;border:1px solid var(--border);border-radius:14px;background:#302044;font-weight:750}.public-link:hover{border-color:var(--purple-light)}.powered{margin-top:23px;color:#9586ad;font-size:10px}
-</style></head><body><main class="public-wrap"><div class="public-card"><div id="avatar" class="public-initial">B</div><h1 id="name" style="font-size:26px;letter-spacing:-1px">BioLINK</h1><p id="bio" class="public-bio"></p><div id="publicLinks"></div><p id="publicStatus" class="muted">Cargando página...</p></div><p class="powered">Creado con BioLink Pro · INFINITY STUDIOS</p></main><script type="module" src="js/bio.js?v=real-public-1"></script></body></html>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#100b1c">
+  <meta name="description" content="Conoce mi perfil y encuentra todos mis enlaces en un solo lugar.">
+  <meta property="og:type" content="profile">
+  <meta property="og:title" content="BioLINK | BioLink Pro">
+  <meta property="og:description" content="Todos mis enlaces en un solo lugar.">
+  <title>BioLINK | BioLink Pro</title>
+  <link rel="stylesheet" href="css/style.css?v=purple-galaxy-20261215">
+  <style>
+    *{box-sizing:border-box}
+    body{min-height:100svh;display:flex;flex-direction:column;overflow-x:hidden}
+    .public-main{width:100%;flex:1;display:grid;place-items:start center;padding:clamp(34px,8vh,82px) 16px 34px;position:relative;isolation:isolate}
+    .public-main:before,.public-main:after{content:"";position:absolute;z-index:-1;width:260px;height:260px;border-radius:50%;filter:blur(90px);pointer-events:none}
+    .public-main:before{background:#8b43d944;top:5%;left:-130px}
+    .public-main:after{background:#bd55c733;top:35%;right:-150px}
+    .public-wrap{width:min(100%,460px);margin:0 auto;text-align:center}
+    .public-card{position:relative;overflow:hidden;padding:clamp(28px,7vw,42px) clamp(20px,6vw,34px) 30px;border:1px solid rgba(210,185,255,.2);border-radius:30px;background:linear-gradient(145deg,rgba(43,29,64,.94),rgba(20,14,32,.97));box-shadow:0 28px 90px #0008,inset 0 1px #ffffff0c;backdrop-filter:blur(18px)}
+    .public-card:before{content:"";position:absolute;inset:0 15% auto;height:1px;background:linear-gradient(90deg,transparent,#d4aaff88,transparent)}
+    .avatar-slot{width:108px;height:108px;margin:0 auto 22px;position:relative}
+    .public-avatar,.public-initial{width:108px;height:108px;border-radius:50%;border:2px solid #c49aff;box-shadow:0 0 0 6px #a45cff12,0 0 34px #a45cff33}
+    .public-avatar{display:block;object-fit:cover;background:#211632}
+    .public-initial{display:grid;place-items:center;background:linear-gradient(145deg,#c18bff,#7041bd);color:#fff;font-size:36px;font-weight:850}
+    .public-name{margin:0;font-size:clamp(27px,7vw,34px);line-height:1.2;letter-spacing:-1.2px;overflow-wrap:anywhere}
+    .public-bio{max-width:340px;margin:12px auto 26px;color:#bdb0d0;font-size:14px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+    .public-links{display:grid;gap:12px;margin:0 auto;width:100%}
+    .public-link{min-height:54px;display:flex;align-items:center;justify-content:center;gap:11px;padding:13px 18px;border:1px solid rgba(210,185,255,.19);border-radius:16px;background:linear-gradient(105deg,#39254f,#251a38);color:#fff;font-size:14px;font-weight:750;box-shadow:0 8px 22px #0002;transition:transform .2s,border-color .2s,box-shadow .2s}
+    .public-link:before{content:"↗";position:absolute;opacity:0}
+    .public-link:hover,.public-link:focus-visible{transform:translateY(-2px);border-color:#bd8aff;box-shadow:0 10px 28px #9b5cff22;outline:none}
+    .link-symbol{width:25px;height:25px;display:grid;place-items:center;flex:0 0 25px;border-radius:9px;background:#ffffff12;color:#e4caff;font-size:13px;font-weight:850}
+    .public-status{margin:20px 0 0;color:#a99ab9;font-size:12px;line-height:1.6}
+    .public-status.empty{padding:16px 14px;border:1px dashed #b98ae755;border-radius:15px;background:#ffffff05}
+    .public-status.error{color:#e7b5c8}
+    .powered{margin:22px 0 0;color:#9586ad;font-size:11px;letter-spacing:.15px}
+    .powered strong{color:#c9b5e4;font-weight:750}
+    .public-footer{width:100%;padding:18px 16px calc(18px + env(safe-area-inset-bottom));text-align:center;color:#786b8b;font-size:10px}
+    .public-footer a{color:#bba2db}
+    @media(max-width:380px){.public-card{border-radius:24px}.public-link{min-height:51px;font-size:13px}}
+    @media(prefers-reduced-motion:reduce){.public-link{transition:none}}
+  </style>
+</head>
+<body>
+  <main class="public-main">
+    <div class="public-wrap">
+      <section class="public-card" aria-label="Perfil público">
+        <div class="avatar-slot" id="avatarSlot"><div class="public-initial" id="avatarFallback">B</div></div>
+        <h1 class="public-name" id="name">BioLINK</h1>
+        <p class="public-bio" id="bio" hidden></p>
+        <nav class="public-links" id="publicLinks" aria-label="Enlaces del perfil"></nav>
+        <p class="public-status" id="publicStatus" role="status" aria-live="polite">Cargando página…</p>
+      </section>
+      <p class="powered">Creado con <strong>BioLink Pro</strong> · INFINITY STUDIOS</p>
+    </div>
+  </main>
+  <footer class="public-footer">Un solo lugar para compartir lo que importa.</footer>
+  <script type="module" src="js/bio.js?v=public-galaxy-2"></script>
+</body>
+</html>
