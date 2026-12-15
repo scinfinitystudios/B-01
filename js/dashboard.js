@@ -238,7 +238,7 @@ async function ensureProfileSaved(){
  const username=$("username").value.trim().toLowerCase();
  if(!/^[a-z0-9_]{3,30}$/.test(username))throw new Error("Completa un nombre de usuario válido (3 a 30 caracteres, letras, números o guion bajo).");
  const avatar_url=await uploadSelectedAvatar();
- const payload={id:user.id,username,display_name:$("displayName").value.trim(),bio:$("bioText").value.trim(),avatar_url};
+ const payload={id:user.id,username,display_name:$("displayName").value.trim(),bio:$("bioText").value.trim(),avatar_url,page_background:$("pageBackground").value};
  const {data,error}=await supabase.from("profiles").upsert(payload,{onConflict:"id"}).select().single();
  if(error)throw error;
  profile=data;profileExists=true;renderAvatar(data.avatar_url,data.display_name||data.username);renderPublish();
