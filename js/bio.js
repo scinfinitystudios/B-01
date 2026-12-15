@@ -87,7 +87,7 @@ async function loadPublicProfile() {
 
   const { data: links, error: linksError } = await supabase
     .from("links")
-    .select("title,url,background_color,text_color,background_image_url,font_family,font_size,font_weight")
+    .select("title,url,background_color,text_color,background_image_url,background_gradient,font_family,font_size,font_weight,border_radius,shadow_style")
     .eq("profile_id", profile.id)
     .eq("is_active", true)
     .order("sort_order", { ascending: true });
@@ -122,6 +122,12 @@ async function loadPublicProfile() {
     anchor.style.fontFamily = fontFamily;
     anchor.style.fontSize = fontSize + "px";
     anchor.style.fontWeight = String(fontWeight);
+    const gradients = {"linear-gradient(110deg,#593581,#39244f)":"linear-gradient(110deg,#593581,#39244f)","linear-gradient(110deg,#31205c,#9b5cff)":"linear-gradient(110deg,#31205c,#9b5cff)","linear-gradient(110deg,#123b50,#267b91)":"linear-gradient(110deg,#123b50,#267b91)","linear-gradient(110deg,#6b245d,#c04b91)":"linear-gradient(110deg,#6b245d,#c04b91)","linear-gradient(110deg,#202020,#555555)":"linear-gradient(110deg,#202020,#555555)"};
+    const gradient = gradients[link.background_gradient] || null;
+    const radius = Math.min(32,Math.max(0,Number(link.border_radius ?? 14)));
+    anchor.style.borderRadius = radius + "px";
+    anchor.style.boxShadow = ({"none":"none","soft":"0 5px 14px #0005","glow":"0 0 18px #b77bff99","strong":"0 10px 28px #0009"})[link.shadow_style] || "0 5px 14px #0005";
+    if (gradient) anchor.style.backgroundImage = gradient;
     if (link.background_image_url) {
       const imageUrl = safeHttpUrl(link.background_image_url);
       if (imageUrl) {
