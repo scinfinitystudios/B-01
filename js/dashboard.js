@@ -54,14 +54,14 @@ async function uploadLinkBackground(file,linkId){
 function styleControl(label,type,value,options){
  const wrap=document.createElement("label");wrap.textContent=label;
  let input;
- if(type==="select"&&["Tipografía","Tamaño de letra","Grosor de letra"].includes(label)){
+ if(type==="select"&&["Tipografía","Tamaño de letra","Grosor de letra","Degradado","Redondeo","Sombra"].includes(label)){
   input=document.createElement("select");input.hidden=true;
   options.forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;input.append(o)});
   input.value=String(value);
   const picker=document.createElement("div");picker.className="font-picker";picker.style.position="relative";
   const trigger=document.createElement("button");trigger.type="button";trigger.className="font-picker-trigger";trigger.style.cssText="width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:9px;background:#20152f;color:white;text-align:left;cursor:pointer";
   const menu=document.createElement("div");menu.className="font-picker-menu";menu.hidden=true;menu.style.cssText="position:absolute;z-index:30;top:calc(100% + 6px);left:0;right:0;max-height:260px;overflow:auto;padding:5px;border:1px solid var(--border);border-radius:11px;background:#21172f;box-shadow:0 12px 30px #0008";
-  const styleSample=(el,v)=>{if(label==="Tipografía")el.style.fontFamily=v;if(label==="Tamaño de letra")el.style.fontSize=Number(v)+"px";if(label==="Grosor de letra")el.style.fontWeight=String(v)};
+  const styleSample=(el,v)=>{if(label==="Tipografía")el.style.fontFamily=v;if(label==="Tamaño de letra")el.style.fontSize=Number(v)+"px";if(label==="Grosor de letra")el.style.fontWeight=String(v);if(label==="Degradado")el.style.background=v==="none"?"#20152f":v;if(label==="Redondeo")el.style.borderRadius=Number(v)+"px";if(label==="Sombra")el.style.boxShadow=({"none":"none","soft":"0 5px 14px #0005","glow":"0 0 18px #b77bff99","strong":"0 10px 28px #0009"})[v]||"none"};
   const sync=()=>{const selected=options.find(([v])=>String(v)===input.value);trigger.textContent=selected?selected[1]:input.value;styleSample(trigger,input.value)};
   options.forEach(([v,t])=>{const option=document.createElement("button");option.type="button";option.textContent=t;option.style.cssText="display:block;width:100%;padding:11px 10px;border:0;border-radius:7px;background:transparent;color:#fff;text-align:left;cursor:pointer";styleSample(option,v);option.addEventListener("click",()=>{input.value=String(v);input.dispatchEvent(new Event("change",{bubbles:true}));sync();menu.hidden=true});menu.append(option)});
   trigger.addEventListener("click",()=>{menu.hidden=!menu.hidden});
@@ -181,16 +181,19 @@ async function loadLinks(){
   const weight=styleControl("Grosor de letra","select",link.font_weight||700,[[400,"Normal"],[500,"Medio"],[600,"Seminegrita"],[700,"Negrita"],[800,"Extra negrita"],[900,"Máximo"]]);
   const image=styleControl("Imagen de fondo (opcional)","file","");
   image.input.accept="image/jpeg,image/png,image/webp";
+  const gradient=styleControl("Degradado", "select",link.background_gradient||"none",[["none","Sin degradado"],["linear-gradient(110deg,#593581,#39244f)","Violeta"],["linear-gradient(110deg,#31205c,#9b5cff)","Galaxy"],["linear-gradient(110deg,#123b50,#267b91)","Océano"],["linear-gradient(110deg,#6b245d,#c04b91)","Aurora"],["linear-gradient(110deg,#202020,#555555)","Grafito"]]);
+  const radius=styleControl("Redondeo","select",link.border_radius??14,[[0,"0 px"],[8,"8 px"],[12,"12 px"],[16,"16 px"],[20,"20 px"],[24,"24 px"],[28,"28 px"],[32,"32 px"]]);
+  const shadow=styleControl("Sombra","select",link.shadow_style||"soft",[["none","Sin sombra"],["soft","Suave"],["glow","Resplandor"],["strong","Intensa"]]);
   const clearImage=styleControl("Quitar imagen de fondo","checkbox","");
   const preview=document.createElement("div");preview.className="link-style-preview wide";preview.textContent=link.title;
-  const applyPreview=()=>{preview.style.backgroundColor=bg.input.value;preview.style.color=text.input.value;preview.style.fontFamily=font.input.value;preview.style.fontSize=size.input.value+"px";preview.style.fontWeight=weight.input.value;preview.style.backgroundImage=link.background_image_url?"linear-gradient(#0004,#0004),url("+JSON.stringify(link.background_image_url)+")":"none";preview.style.backgroundSize="cover";preview.style.backgroundPosition="center"};
-  [bg.input,text.input,font.input,size.input,weight.input].forEach(el=>el.addEventListener("change",applyPreview));
+  const applyPreview=()=>{preview.style.backgroundColor=bg.input.value;preview.style.backgroundImage=link.background_image_url?"linear-gradient(#0004,#0004),url("+JSON.stringify(link.background_image_url)+")":gradient.input.value==="none"?"none":gradient.input.value;preview.style.color=text.input.value;preview.style.fontFamily=font.input.value;preview.style.fontSize=size.input.value+"px";preview.style.fontWeight=weight.input.value;preview.style.borderRadius=radius.input.value+"px";preview.style.boxShadow=({"none":"none","soft":"0 5px 14px #0005","glow":"0 0 18px #b77bff99","strong":"0 10px 28px #0009"})[shadow.input.value];preview.style.backgroundSize="cover";preview.style.backgroundPosition="center"};
+  [bg.input,text.input,font.input,size.input,weight.input,gradient.input,radius.input,shadow.input].forEach(el=>el.addEventListener("change",applyPreview));
   image.input.addEventListener("change",()=>{const file=image.input.files?.[0];if(file){const local=URL.createObjectURL(file);preview.style.backgroundImage="linear-gradient(#0004,#0004),url("+JSON.stringify(local)+")";preview.style.backgroundSize="cover";preview.style.backgroundPosition="center"}});
   applyPreview();
   const save=document.createElement("button");save.type="button";save.className="button wide";save.textContent="Guardar diseño";
-  const controls={bg,text,font,size,weight,image,clearImage};
+  const controls={bg,text,font,size,weight,gradient,radius,shadow,image,clearImage};
   save.addEventListener("click",()=>saveLinkStyle(link,controls,save));
-  [bg.wrap,text.wrap,font.wrap,size.wrap,weight.wrap,image.wrap,clearImage.wrap].forEach(x=>panel.append(x));
+  [bg.wrap,text.wrap,gradient.wrap,font.wrap,size.wrap,weight.wrap,radius.wrap,shadow.wrap,image.wrap,clearImage.wrap].forEach(x=>panel.append(x));
   panel.append(preview,save);entry.append(panel);
  });
 }
