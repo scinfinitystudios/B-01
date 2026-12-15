@@ -87,7 +87,7 @@ async function loadPublicProfile() {
 
   const { data: links, error: linksError } = await supabase
     .from("links")
-    .select("title,url")
+    .select("title,url,background_color,text_color,background_image_url,font_family,font_size,font_weight")
     .eq("profile_id", profile.id)
     .eq("is_active", true)
     .order("sort_order", { ascending: true });
@@ -109,6 +109,26 @@ async function loadPublicProfile() {
     anchor.href = href;
     anchor.target = "_blank";
     anchor.rel = "noopener noreferrer";
+    const validColor = (value, fallback) => /^#[0-9a-fA-F]{6}$/.test(value || "") ? value : fallback;
+    const fontFamilies = ["Inter","Arial","Georgia","Verdana","Trebuchet MS","Courier New"];
+    const fontFamily = fontFamilies.includes(link.font_family) ? link.font_family : "Inter";
+    const fontSize = Math.min(24, Math.max(12, Number(link.font_size) || 15));
+    const fontWeight = [400,500,600,700,800,900].includes(Number(link.font_weight)) ? Number(link.font_weight) : 700;
+    const bgColor = validColor(link.background_color, "#34204f");
+    const textColor = validColor(link.text_color, "#ffffff");
+    anchor.style.backgroundColor = bgColor;
+    anchor.style.color = textColor;
+    anchor.style.fontFamily = fontFamily;
+    anchor.style.fontSize = fontSize + "px";
+    anchor.style.fontWeight = String(fontWeight);
+    if (link.background_image_url) {
+      const imageUrl = safeHttpUrl(link.background_image_url);
+      if (imageUrl) {
+        anchor.style.backgroundImage = "linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,.28)),url(" + JSON.stringify(imageUrl) + ")";
+        anchor.style.backgroundSize = "cover";
+        anchor.style.backgroundPosition = "center";
+      }
+    }
     anchor.setAttribute("aria-label", "Abrir " + (link.title || "enlace"));
 
     const symbol = document.createElement("span");
