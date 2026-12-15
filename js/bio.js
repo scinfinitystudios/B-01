@@ -65,7 +65,7 @@ async function loadPublicProfile() {
 
   const { data: profile, error } = await supabase
     .from("profiles")
-    .select("id,username,display_name,bio,avatar_url,is_published,page_background")
+    .select("id,username,display_name,bio,avatar_url,is_published,page_background,card_background")
     .eq("username", username)
     .eq("is_published", true)
     .maybeSingle();
@@ -77,6 +77,9 @@ async function loadPublicProfile() {
 
   const pageBackgrounds={"purple-galaxy":"radial-gradient(ellipse at 78% 5%,rgba(128,72,220,.35),transparent 55%),#100b1c","midnight":"linear-gradient(145deg,#080b16,#151c2c)","plum":"linear-gradient(145deg,#24102f,#51204f)","ocean":"linear-gradient(145deg,#071b2c,#123e50)","custom":"linear-gradient(145deg,#080808,#202020)"};
   document.body.style.background=pageBackgrounds[profile.page_background]||pageBackgrounds["purple-galaxy"];
+  const cardBackgrounds={"purple-galaxy":"linear-gradient(145deg,rgba(43,29,64,.96),rgba(20,14,32,.98))","deep-purple":"linear-gradient(145deg,#48236c,#21102f)","lavender":"linear-gradient(145deg,#624a83,#342544)","midnight":"linear-gradient(145deg,#20283b,#101522)","ocean":"linear-gradient(145deg,#16465b,#102536)","rose":"linear-gradient(145deg,#632b60,#2b1737)","custom":"linear-gradient(145deg,#252525,#101010)"};
+  const profileCard=document.querySelector(".public-card");
+  if(profileCard)profileCard.style.background=cardBackgrounds[profile.card_background]||cardBackgrounds["purple-galaxy"];
   const displayName = profile.display_name || profile.username || "BioLINK";
   document.title = displayName + " | BioLink Pro";
   $("name").textContent = displayName;
