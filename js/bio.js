@@ -65,7 +65,7 @@ async function loadPublicProfile() {
 
   const { data: profile, error } = await supabase
     .from("profiles")
-    .select("id,username,display_name,bio,avatar_url,is_published,page_background,card_background")
+    .select("id,username,display_name,bio,avatar_url,is_published,page_background,card_background,profile_layout")
     .eq("username", username)
     .eq("is_published", true)
     .maybeSingle();
@@ -80,6 +80,20 @@ async function loadPublicProfile() {
   const cardBackgrounds={"purple-galaxy":"linear-gradient(145deg,rgba(43,29,64,.96),rgba(20,14,32,.98))","deep-purple":"linear-gradient(145deg,#48236c,#21102f)","lavender":"linear-gradient(145deg,#624a83,#342544)","midnight":"linear-gradient(145deg,#20283b,#101522)","ocean":"linear-gradient(145deg,#16465b,#102536)","rose":"linear-gradient(145deg,#632b60,#2b1737)","custom":"linear-gradient(145deg,#252525,#101010)"};
   const profileCard=document.querySelector(".public-card");
   if(profileCard)profileCard.style.background=cardBackgrounds[profile.card_background]||cardBackgrounds["purple-galaxy"];
+  if(profileCard)profileCard.dataset.layout=["classic","spotlight","compact"].includes(profile.profile_layout)?profile.profile_layout:"classic";
+  const shareUrl=location.href;
+  const shareTitle=(profile.display_name||profile.username)+" | BioLINK";
+  const shareText=profile.bio||"Conoce mi perfil y encuentra mis enlaces.";
+  const shareButton=$("shareProfile");
+  if(shareButton)shareButton.addEventListener("click",async()=>{
+    try{
+      if(navigator.share){await navigator.share({title:shareTitle,text:shareText,url:shareUrl});}
+      else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(shareUrl);shareButton.textContent="Enlace copiado";}
+      else{const field=document.createElement("textarea");field.value=shareUrl;field.style.position="fixed";field.style.opacity="0";document.body.append(field);field.select();const copied=document.execCommand("copy");field.remove();shareButton.textContent=copied?"Enlace copiado":"Copia el enlace desde la barra del navegador";}
+    }catch(error){if(error?.name!=="AbortError")shareButton.textContent="No se pudo compartir. Inténtalo otra vez";}
+  });
+  const ogTitle=document.querySelector('meta[property="og:title"]');if(ogTitle)ogTitle.content=shareTitle;
+  const ogDescription=document.querySelector('meta[property="og:description"]');if(ogDescription)ogDescription.content=shareText;
   const displayName = profile.display_name || profile.username || "BioLINK";
   document.title = displayName + " | BioLink Pro";
   $("name").textContent = displayName;
@@ -105,12 +119,13 @@ async function loadPublicProfile() {
   const list = $("publicLinks");
   list.replaceChildren();
 
-  (links || []).forEach((link) => {
+  (links || []).forEach((link, index) => {
     const href = safeHttpUrl(link.url || "");
     if (!href) return;
 
     const anchor = document.createElement("a");
     anchor.className = "public-link";
+    anchor.style.animationDelay = Math.min(index * 70, 700) + "ms";
     anchor.href = href;
     anchor.target = "_blank";
     anchor.rel = "noopener noreferrer";
