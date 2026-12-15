@@ -54,15 +54,16 @@ async function uploadLinkBackground(file,linkId){
 function styleControl(label,type,value,options){
  const wrap=document.createElement("label");wrap.textContent=label;
  let input;
- if(type==="select"&&label==="Tipografía"){
+ if(type==="select"&&["Tipografía","Tamaño de letra","Grosor de letra"].includes(label)){
   input=document.createElement("select");input.hidden=true;
   options.forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;input.append(o)});
   input.value=String(value);
   const picker=document.createElement("div");picker.className="font-picker";picker.style.position="relative";
-  const trigger=document.createElement("button");trigger.type="button";trigger.className="font-picker-trigger";trigger.style.cssText="width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:9px;background:#20152f;color:white;text-align:left;font-size:17px;cursor:pointer";
+  const trigger=document.createElement("button");trigger.type="button";trigger.className="font-picker-trigger";trigger.style.cssText="width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:9px;background:#20152f;color:white;text-align:left;cursor:pointer";
   const menu=document.createElement("div");menu.className="font-picker-menu";menu.hidden=true;menu.style.cssText="position:absolute;z-index:30;top:calc(100% + 6px);left:0;right:0;max-height:260px;overflow:auto;padding:5px;border:1px solid var(--border);border-radius:11px;background:#21172f;box-shadow:0 12px 30px #0008";
-  const sync=()=>{trigger.textContent=input.value;trigger.style.fontFamily=input.value};
-  options.forEach(([v,t])=>{const option=document.createElement("button");option.type="button";option.textContent=t;option.style.cssText="display:block;width:100%;padding:11px 10px;border:0;border-radius:7px;background:transparent;color:#fff;text-align:left;font-size:18px;cursor:pointer";option.style.fontFamily=v;option.addEventListener("click",()=>{input.value=v;input.dispatchEvent(new Event("change",{bubbles:true}));sync();menu.hidden=true});menu.append(option)});
+  const styleSample=(el,v)=>{if(label==="Tipografía")el.style.fontFamily=v;if(label==="Tamaño de letra")el.style.fontSize=Number(v)+"px";if(label==="Grosor de letra")el.style.fontWeight=String(v)};
+  const sync=()=>{const selected=options.find(([v])=>String(v)===input.value);trigger.textContent=selected?selected[1]:input.value;styleSample(trigger,input.value)};
+  options.forEach(([v,t])=>{const option=document.createElement("button");option.type="button";option.textContent=t;option.style.cssText="display:block;width:100%;padding:11px 10px;border:0;border-radius:7px;background:transparent;color:#fff;text-align:left;cursor:pointer";styleSample(option,v);option.addEventListener("click",()=>{input.value=String(v);input.dispatchEvent(new Event("change",{bubbles:true}));sync();menu.hidden=true});menu.append(option)});
   trigger.addEventListener("click",()=>{menu.hidden=!menu.hidden});
   picker.append(trigger,menu);wrap.append(input,picker);sync();
   return {wrap,input};
