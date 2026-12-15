@@ -86,37 +86,68 @@ async function saveLinkStyle(link,controls,saveButton){
  }catch(error){message("editorStatus","No se pudo guardar el diseño: "+errorText(error))}
  finally{saveButton.disabled=false}
 }
-async function moveLink(linkId,direction){
+let activeLinkDrag=null;
+async function persistLinkOrder(){
+ const entries=[...$("linksList").querySelectorAll(".link-entry")];
  try{
-  const {data,error}=await supabase.from("links").select("id,sort_order,created_at").eq("profile_id",user.id).order("sort_order").order("created_at");
-  if(error)throw error;
-  const from=data.findIndex(x=>x.id===linkId),to=from+direction;
-  if(from<0||to<0||to>=data.length)return;
-  [data[from],data[to]]=[data[to],data[from]];
-  const updates=await Promise.all(data.map((item,index)=>supabase.from("links").update({sort_order:(index+1)*10}).eq("id",item.id).eq("profile_id",user.id)));
+  const updates=await Promise.all(entries.map((entry,index)=>supabase.from("links").update({sort_order:(index+1)*10}).eq("id",entry.dataset.linkId).eq("profile_id",user.id)));
   const failed=updates.find(x=>x.error);if(failed?.error)throw failed.error;
-  await loadLinks();message("editorStatus","Orden de enlaces actualizado.");
- }catch(error){message("editorStatus","No se pudo cambiar el orden: "+errorText(error))}
+  message("editorStatus","Nuevo orden guardado.");
+ }catch(error){
+  message("editorStatus","No se pudo guardar el orden: "+errorText(error));
+  await loadLinks();
+ }
+}
+function enableLinkDragging(handle,entry,row){
+ handle.addEventListener("pointerdown",event=>{
+  if(event.button!==undefined&&event.button!==0)return;
+  event.preventDefault();
+  activeLinkDrag={entry,pointerId:event.pointerId,moved:false};
+  entry.classList.add("is-dragging");
+  handle.setPointerCapture?.(event.pointerId);
+ });
+ handle.addEventListener("pointermove",event=>{
+  if(!activeLinkDrag||activeLinkDrag.entry!==entry||activeLinkDrag.pointerId!==event.pointerId)return;
+  const target=document.elementFromPoint(event.clientX,event.clientY)?.closest(".link-entry");
+  if(!target||target===entry)return;
+  const rect=target.getBoundingClientRect();
+  const before=event.clientY<rect.top+rect.height/2;
+  const list=$("linksList");
+  list.insertBefore(entry,before?target:target.nextSibling);
+  activeLinkDrag.moved=true;
+ });
+ const finish=async event=>{
+  if(!activeLinkDrag||activeLinkDrag.entry!==entry||activeLinkDrag.pointerId!==event.pointerId)return;
+  const moved=activeLinkDrag.moved;
+  activeLinkDrag=null;
+  entry.classList.remove("is-dragging");
+  if(moved)await persistLinkOrder();
+ };
+ handle.addEventListener("pointerup",finish);
+ handle.addEventListener("pointercancel",finish);
 }
 async function loadLinks(){
  const {data,error}=await supabase.from("links").select("*").eq("profile_id",user.id).order("sort_order").order("created_at");
  if(error)throw error;
  const list=$("linksList");list.replaceChildren();
  if(!data.length){const p=document.createElement("p");p.className="muted";p.textContent="Todavía no agregaste enlaces.";list.append(p);return}
- data.forEach((link,index)=>{
+ data.forEach(link=>{
+  const entry=document.createElement("div");entry.className="link-entry";entry.dataset.linkId=link.id;
   const row=document.createElement("div");row.className="link-item";
+  const grip=document.createElement("button");grip.type="button";grip.className="link-drag-handle";grip.textContent="⠿";grip.title="Mantén pulsado y arrastra para ordenar";grip.setAttribute("aria-label","Arrastrar para cambiar el orden");
+  enableLinkDragging(grip,entry,row);
   const info=document.createElement("div");info.className="link-main";
   const title=document.createElement("strong");title.textContent=link.title;
   const url=document.createElement("small");url.textContent=link.url;
   info.append(title,url);
   const actions=document.createElement("div");actions.className="link-actions";
-  const up=document.createElement("button");up.className="small-btn";up.type="button";up.textContent="↑";up.title="Mover hacia arriba";up.disabled=index===0;up.addEventListener("click",()=>moveLink(link.id,-1));
-  const down=document.createElement("button");down.className="small-btn";down.type="button";down.textContent="↓";down.title="Mover hacia abajo";down.disabled=index===data.length-1;down.addEventListener("click",()=>moveLink(link.id,1));
-  const customize=document.createElement("button");customize.className="small-btn";customize.type="button";customize.textContent="Diseño";customize.addEventListener("click",()=>{panel.classList.toggle("hidden")});
-  const del=document.createElement("button");del.className="small-btn danger";del.type="button";del.textContent="Eliminar";del.addEventListener("click",()=>deleteLink(link.id));
-  actions.append(up,down,customize,del);row.append(info,actions);list.append(row);
+  const customize=document.createElement("button");customize.className="small-btn";customize.type="button";customize.textContent="Diseño";
+  const del=document.createElement("button");del.className="small-btn danger";del.type="button";del.textContent="Eliminar";
+  actions.append(customize,del);row.append(grip,info,actions);entry.append(row);list.append(entry);
 
   const panel=document.createElement("div");panel.className="link-style-editor hidden";
+  customize.addEventListener("click",()=>panel.classList.toggle("hidden"));
+  del.addEventListener("click",()=>deleteLink(link.id));
   const bg=styleControl("Color de fondo","color",link.background_color||"#34204f");
   const text=styleControl("Color de letra","color",link.text_color||"#ffffff");
   const font=styleControl("Tipografía","select",link.font_family||"Inter",[["Inter","Inter"],["Arial","Arial"],["Georgia","Georgia"],["Verdana","Verdana"],["Trebuchet MS","Trebuchet MS"],["Courier New","Courier New"]]);
@@ -126,7 +157,7 @@ async function loadLinks(){
   image.input.accept="image/jpeg,image/png,image/webp";
   const clearImage=styleControl("Quitar imagen de fondo","checkbox","");
   const preview=document.createElement("div");preview.className="link-style-preview wide";preview.textContent=link.title;
-  const applyPreview=()=>{preview.style.backgroundColor=bg.input.value;preview.style.color=text.input.value;preview.style.fontFamily=font.input.value;preview.style.fontSize=size.input.value+"px";preview.style.fontWeight=weight.input.value;if(link.background_image_url)preview.style.backgroundImage="linear-gradient(#0004,#0004),url("+JSON.stringify(link.background_image_url)+")";preview.style.backgroundSize="cover";preview.style.backgroundPosition="center"};
+  const applyPreview=()=>{preview.style.backgroundColor=bg.input.value;preview.style.color=text.input.value;preview.style.fontFamily=font.input.value;preview.style.fontSize=size.input.value+"px";preview.style.fontWeight=weight.input.value;preview.style.backgroundImage=link.background_image_url?"linear-gradient(#0004,#0004),url("+JSON.stringify(link.background_image_url)+")":"none";preview.style.backgroundSize="cover";preview.style.backgroundPosition="center"};
   [bg.input,text.input,font.input,size.input,weight.input].forEach(el=>el.addEventListener("change",applyPreview));
   image.input.addEventListener("change",()=>{const file=image.input.files?.[0];if(file){const local=URL.createObjectURL(file);preview.style.backgroundImage="linear-gradient(#0004,#0004),url("+JSON.stringify(local)+")";preview.style.backgroundSize="cover";preview.style.backgroundPosition="center"}});
   applyPreview();
@@ -134,7 +165,7 @@ async function loadLinks(){
   const controls={bg,text,font,size,weight,image,clearImage};
   save.addEventListener("click",()=>saveLinkStyle(link,controls,save));
   [bg.wrap,text.wrap,font.wrap,size.wrap,weight.wrap,image.wrap,clearImage.wrap].forEach(x=>panel.append(x));
-  panel.append(preview,save);list.append(panel);
+  panel.append(preview,save);entry.append(panel);
  });
 }
 $("toggleAuth").addEventListener("click",()=>{signupMode=!signupMode;$("authTitle").textContent=signupMode?"Crear cuenta":"Inicia sesión";$("authDescription").textContent=signupMode?"Regístrate para crear y administrar tu BioLINK.":"Accede para administrar tu BioLINK.";$("signupNameWrap").classList.toggle("hidden",!signupMode);$("authSubmit").textContent=signupMode?"Crear cuenta":"Entrar";$("toggleAuth").textContent=signupMode?"Ya tengo cuenta":"Crear cuenta";$("authPassword").autocomplete=signupMode?"new-password":"current-password";clearMessage("authStatus")});
