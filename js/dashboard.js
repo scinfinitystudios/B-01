@@ -87,44 +87,55 @@ async function saveLinkStyle(link,controls,saveButton){
  finally{saveButton.disabled=false}
 }
 let activeLinkDrag=null;
+let linkDragListenersReady=false;
 async function persistLinkOrder(){
  const entries=[...$("linksList").querySelectorAll(".link-entry")];
  try{
-  const updates=await Promise.all(entries.map((entry,index)=>supabase.from("links").update({sort_order:(index+1)*10}).eq("id",entry.dataset.linkId).eq("profile_id",user.id)));
-  const failed=updates.find(x=>x.error);if(failed?.error)throw failed.error;
+  for(let index=0;index<entries.length;index++){
+   const {error}=await supabase.from("links").update({sort_order:(index+1)*10}).eq("id",entries[index].dataset.linkId).eq("profile_id",user.id);
+   if(error)throw error;
+  }
   message("editorStatus","Nuevo orden guardado.");
  }catch(error){
   message("editorStatus","No se pudo guardar el orden: "+errorText(error));
   await loadLinks();
  }
 }
-function enableLinkDragging(handle,entry,row){
+function enableLinkDragging(handle,entry){
  handle.addEventListener("pointerdown",event=>{
   if(event.button!==undefined&&event.button!==0)return;
   event.preventDefault();
   activeLinkDrag={entry,pointerId:event.pointerId,moved:false};
   entry.classList.add("is-dragging");
-  handle.setPointerCapture?.(event.pointerId);
+  try{handle.setPointerCapture(event.pointerId)}catch(_){}
  });
- handle.addEventListener("pointermove",event=>{
-  if(!activeLinkDrag||activeLinkDrag.entry!==entry||activeLinkDrag.pointerId!==event.pointerId)return;
-  const target=document.elementFromPoint(event.clientX,event.clientY)?.closest(".link-entry");
-  if(!target||target===entry)return;
+ if(linkDragListenersReady)return;
+ linkDragListenersReady=true;
+ document.addEventListener("pointermove",event=>{
+  if(!activeLinkDrag||activeLinkDrag.pointerId!==event.pointerId)return;
+  event.preventDefault();
+  const hit=document.elementFromPoint(event.clientX,event.clientY);
+  const target=hit?.closest?.(".link-entry");
+  if(!target||target===activeLinkDrag.entry||!$("linksList").contains(target))return;
   const rect=target.getBoundingClientRect();
-  const before=event.clientY<rect.top+rect.height/2;
-  const list=$("linksList");
-  list.insertBefore(entry,before?target:target.nextSibling);
+  const insertBefore=event.clientY<rect.top+rect.height/2;
+  const list=$("linksList"),dragged=activeLinkDrag.entry;
+  if(insertBefore){
+   if(dragged.nextElementSibling!==target)list.insertBefore(dragged,target);
+  }else if(target.nextElementSibling!==dragged){
+   list.insertBefore(dragged,target.nextElementSibling);
+  }
   activeLinkDrag.moved=true;
- });
+ },{passive:false});
  const finish=async event=>{
-  if(!activeLinkDrag||activeLinkDrag.entry!==entry||activeLinkDrag.pointerId!==event.pointerId)return;
-  const moved=activeLinkDrag.moved;
+  if(!activeLinkDrag||activeLinkDrag.pointerId!==event.pointerId)return;
+  const dragged=activeLinkDrag.entry,moved=activeLinkDrag.moved;
   activeLinkDrag=null;
-  entry.classList.remove("is-dragging");
+  dragged.classList.remove("is-dragging");
   if(moved)await persistLinkOrder();
  };
- handle.addEventListener("pointerup",finish);
- handle.addEventListener("pointercancel",finish);
+ document.addEventListener("pointerup",finish);
+ document.addEventListener("pointercancel",finish);
 }
 async function loadLinks(){
  const {data,error}=await supabase.from("links").select("*").eq("profile_id",user.id).order("sort_order").order("created_at");
@@ -134,8 +145,8 @@ async function loadLinks(){
  data.forEach(link=>{
   const entry=document.createElement("div");entry.className="link-entry";entry.dataset.linkId=link.id;
   const row=document.createElement("div");row.className="link-item";
-  const grip=document.createElement("button");grip.type="button";grip.className="link-drag-handle";grip.textContent="⠿";grip.title="Mantén pulsado y arrastra para ordenar";grip.setAttribute("aria-label","Arrastrar para cambiar el orden");
-  enableLinkDragging(grip,entry,row);
+  const grip=document.createElement("button");grip.type="button";grip.className="link-drag-handle";grip.textContent="☰";grip.title="Mantén pulsado y arrastra para ordenar";grip.setAttribute("aria-label","Arrastrar para cambiar el orden");
+  enableLinkDragging(grip,entry);
   const info=document.createElement("div");info.className="link-main";
   const title=document.createElement("strong");title.textContent=link.title;
   const url=document.createElement("small");url.textContent=link.url;
