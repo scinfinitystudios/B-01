@@ -38,6 +38,29 @@
     .powered strong{color:#c9b5e4;font-weight:750}
     .public-footer{width:100%;padding:18px 16px calc(18px + env(safe-area-inset-bottom));text-align:center;color:#786b8b;font-size:10px}
     .public-footer a{color:#bba2db}
+    .public-card{animation:profileEnter .65s cubic-bezier(.2,.8,.2,1) both}
+    @keyframes profileEnter{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+    .public-link{opacity:0;animation:linkEnter .48s ease forwards}
+    @keyframes linkEnter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+    .avatar-slot{transition:transform .25s ease}
+    .public-card:hover .avatar-slot{transform:translateY(-2px)}
+    .link-symbol{width:32px;height:32px;flex-basis:32px;border-radius:50%;background:#ffffff18;border:1px solid #ffffff20;font-size:15px}
+    .share-profile{display:inline-flex;align-items:center;justify-content:center;gap:9px;margin:22px auto 0;padding:11px 17px;border:1px solid rgba(210,185,255,.3);border-radius:999px;background:#ffffff0b;color:#f5eaff;font:600 13px Inter,Arial,sans-serif;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+    .share-profile:hover,.share-profile:focus-visible{background:#ffffff18;border-color:#c49aff;transform:translateY(-1px);outline:none}
+    .share-profile:active{transform:scale(.98)}
+    .public-card[data-layout="spotlight"]{padding-top:46px;border-radius:34px}
+    .public-card[data-layout="spotlight"] .avatar-slot{width:132px;height:132px;margin-bottom:26px}
+    .public-card[data-layout="spotlight"] .public-avatar,.public-card[data-layout="spotlight"] .public-initial{width:132px;height:132px}
+    .public-card[data-layout="spotlight"] .public-name{font-size:clamp(31px,8vw,40px)}
+    .public-card[data-layout="spotlight"] .public-bio{font-size:15px;max-width:360px}
+    .public-card[data-layout="compact"]{padding:24px 20px 22px;border-radius:22px}
+    .public-card[data-layout="compact"] .avatar-slot{width:76px;height:76px;margin-bottom:14px}
+    .public-card[data-layout="compact"] .public-avatar,.public-card[data-layout="compact"] .public-initial{width:76px;height:76px}
+    .public-card[data-layout="compact"] .public-name{font-size:26px}
+    .public-card[data-layout="compact"] .public-bio{margin:8px auto 18px;font-size:13px}
+    .public-card[data-layout="compact"] .public-links{gap:9px}
+    .public-card[data-layout="compact"] .public-link{min-height:48px;padding:9px 14px;border-radius:13px}
+    @media(prefers-reduced-motion:reduce){.public-card,.public-link{animation:none;opacity:1}.avatar-slot,.public-link,.share-profile{transition:none}}
     @media(max-width:380px){.public-card{border-radius:24px}.public-link{min-height:51px;font-size:13px}}
     @media(prefers-reduced-motion:reduce){.public-link{transition:none}}
   </style>
@@ -50,6 +73,7 @@
         <h1 class="public-name" id="name">BioLINK</h1>
         <p class="public-bio" id="bio" hidden></p>
         <nav class="public-links" id="publicLinks" aria-label="Enlaces del perfil"></nav>
+        <button class="share-profile" id="shareProfile" type="button"><span aria-hidden="true">↗</span> Compartir mi BioLINK</button>
         <p class="public-status" id="publicStatus" role="status" aria-live="polite">Cargando página…</p>
       </section>
       <p class="powered">Creado con <strong>BioLink Pro</strong> · INFINITY STUDIOS</p>
