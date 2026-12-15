@@ -87,9 +87,30 @@ async function saveLinkStyle(link,controls,saveButton){
  finally{saveButton.disabled=false}
 }
 let activeLinkDrag=null;
-let linkDragListenersReady=false;
+function linkDragMove(clientX,clientY){
+ if(!activeLinkDrag)return;
+ const hit=document.elementFromPoint(clientX,clientY);
+ const target=hit?.closest?.(".link-entry");
+ const list=$("linksList"),dragged=activeLinkDrag.entry;
+ if(!target||target===dragged||!list.contains(target))return;
+ const rect=target.getBoundingClientRect();
+ if(clientY<rect.top+rect.height/2){
+  if(dragged.nextElementSibling!==target)list.insertBefore(dragged,target);
+ }else if(target.nextElementSibling!==dragged){
+  list.insertBefore(dragged,target.nextElementSibling);
+ }
+ activeLinkDrag.moved=true;
+}
+async function linkDragFinish(){
+ if(!activeLinkDrag)return;
+ const dragged=activeLinkDrag.entry,moved=activeLinkDrag.moved;
+ activeLinkDrag=null;
+ dragged.classList.remove("is-dragging");
+ document.body.classList.remove("link-reordering");
+ if(moved)await persistLinkOrder();
+}
 async function persistLinkOrder(){
- const entries=[...$("linksList").querySelectorAll(".link-entry")];
+ const entries=[...$("linksList").querySelectorAll(":scope > .link-entry")];
  try{
   for(let index=0;index<entries.length;index++){
    const {error}=await supabase.from("links").update({sort_order:(index+1)*10}).eq("id",entries[index].dataset.linkId).eq("profile_id",user.id);
@@ -102,41 +123,35 @@ async function persistLinkOrder(){
  }
 }
 function enableLinkDragging(handle,entry){
- handle.addEventListener("pointerdown",event=>{
-  if(event.button!==undefined&&event.button!==0)return;
-  event.preventDefault();
-  activeLinkDrag={entry,pointerId:event.pointerId,moved:false};
+ handle.addEventListener("touchstart",event=>{
+  if(event.touches.length!==1)return;
+  const touch=event.touches[0];
+  activeLinkDrag={entry,moved:false};
   entry.classList.add("is-dragging");
-  try{handle.setPointerCapture(event.pointerId)}catch(_){}
- });
- if(linkDragListenersReady)return;
- linkDragListenersReady=true;
- document.addEventListener("pointermove",event=>{
-  if(!activeLinkDrag||activeLinkDrag.pointerId!==event.pointerId)return;
+  document.body.classList.add("link-reordering");
   event.preventDefault();
-  const hit=document.elementFromPoint(event.clientX,event.clientY);
-  const target=hit?.closest?.(".link-entry");
-  if(!target||target===activeLinkDrag.entry||!$("linksList").contains(target))return;
-  const rect=target.getBoundingClientRect();
-  const insertBefore=event.clientY<rect.top+rect.height/2;
-  const list=$("linksList"),dragged=activeLinkDrag.entry;
-  if(insertBefore){
-   if(dragged.nextElementSibling!==target)list.insertBefore(dragged,target);
-  }else if(target.nextElementSibling!==dragged){
-   list.insertBefore(dragged,target.nextElementSibling);
-  }
-  activeLinkDrag.moved=true;
  },{passive:false});
- const finish=async event=>{
-  if(!activeLinkDrag||activeLinkDrag.pointerId!==event.pointerId)return;
-  const dragged=activeLinkDrag.entry,moved=activeLinkDrag.moved;
-  activeLinkDrag=null;
-  dragged.classList.remove("is-dragging");
-  if(moved)await persistLinkOrder();
- };
- document.addEventListener("pointerup",finish);
- document.addEventListener("pointercancel",finish);
+ handle.addEventListener("mousedown",event=>{
+  if(event.button!==0)return;
+  activeLinkDrag={entry,moved:false};
+  entry.classList.add("is-dragging");
+  document.body.classList.add("link-reordering");
+  event.preventDefault();
+ });
 }
+document.addEventListener("touchmove",event=>{
+ if(!activeLinkDrag||event.touches.length!==1)return;
+ const touch=event.touches[0];
+ event.preventDefault();
+ linkDragMove(touch.clientX,touch.clientY);
+},{passive:false});
+document.addEventListener("touchend",()=>{if(activeLinkDrag)linkDragFinish()});
+document.addEventListener("touchcancel",()=>{if(activeLinkDrag)linkDragFinish()});
+document.addEventListener("mousemove",event=>{
+ if(!activeLinkDrag)return;
+ linkDragMove(event.clientX,event.clientY);
+});
+document.addEventListener("mouseup",()=>{if(activeLinkDrag)linkDragFinish()});
 async function loadLinks(){
  const {data,error}=await supabase.from("links").select("*").eq("profile_id",user.id).order("sort_order").order("created_at");
  if(error)throw error;
