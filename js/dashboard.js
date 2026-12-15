@@ -38,7 +38,39 @@ $("authForm").addEventListener("submit",async e=>{e.preventDefault();clearMessag
 $("profileForm").addEventListener("submit",async e=>{e.preventDefault();clearMessage("editorStatus");const username=$("username").value.trim().toLowerCase();if(!/^[a-z0-9_]{3,30}$/.test(username)){message("editorStatus","El usuario debe tener 3 a 30 caracteres: letras minúsculas, números o guion bajo.");return}
  const payload={id:user.id,username,display_name:$("displayName").value.trim(),bio:$("bioText").value.trim(),avatar_url:$("avatarUrl").value.trim()||null};
  const {data,error}=await supabase.from("profiles").upsert(payload).select().single();if(error){message("editorStatus",error.code==="23505"?"Ese nombre de usuario ya está ocupado. Elige otro.":errorText(error));return}profile={...profile,...data};profileExists=true;renderPublish();message("editorStatus","Perfil guardado correctamente.")});
-$("linkForm").addEventListener("submit",async e=>{e.preventDefault();clearMessage("editorStatus");if(!profile?.username){message("editorStatus","Primero guarda tu perfil.");return}const {error}=await supabase.from("links").insert({profile_id:user.id,title:$("linkTitle").value.trim(),url:$("linkUrl").value.trim(),sort_order:Date.now()});if(error){message("editorStatus",errorText(error));return}$("linkForm").reset();await loadLinks();message("editorStatus","Enlace añadido.")});
+$("linkForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ clearMessage("editorStatus");
+ if(!profileExists || !profile?.id){
+  message("editorStatus","Primero guarda tu perfil antes de añadir enlaces.");
+  return;
+ }
+ const title=$("linkTitle").value.trim();
+ const rawUrl=$("linkUrl").value.trim();
+ let parsedUrl;
+ try{parsedUrl=new URL(rawUrl)}catch{message("editorStatus","Escribe una dirección web válida, por ejemplo https://instagram.com/tuusuario");return}
+ if(!["http:","https:"].includes(parsedUrl.protocol)){
+  message("editorStatus","El enlace debe comenzar con http:// o https://.");
+  return;
+ }
+ const submit=e.submitter;
+ if(submit)submit.disabled=true;
+ try{
+  const {error}=await supabase.from("links").insert({
+   profile_id:profile.id,
+   title,
+   url:parsedUrl.href
+  });
+  if(error)throw error;
+  $("linkForm").reset();
+  await loadLinks();
+  message("editorStatus","Enlace guardado correctamente.");
+ }catch(error){
+  message("editorStatus","No se pudo guardar el enlace: "+errorText(error));
+ }finally{
+  if(submit)submit.disabled=false;
+ }
+});
 async function deleteLink(id){const {error}=await supabase.from("links").delete().eq("id",id);if(error){message("editorStatus",errorText(error));return}await loadLinks();message("editorStatus","Enlace eliminado.")}
 $("publishBtn").addEventListener("click",async()=>{if(!profileExists){message("editorStatus","Guarda primero tu perfil.");return}const next=!profile.is_published;const {data,error}=await supabase.from("profiles").update({is_published:next}).eq("id",user.id).select().single();if(error){message("editorStatus",errorText(error));return}profile=data;renderPublish();message("editorStatus",next?"Tu BioLINK ya está publicada.":"Tu BioLINK está oculta.")});
 $("logoutBtn").addEventListener("click",async()=>{await supabase.auth.signOut();user=null;profile=null;showAuth()});
