@@ -91,7 +91,10 @@ async function saveLinkStyle(link,controls,saveButton){
    font_family:controls.font.input.value,
    font_size:Number(controls.size.input.value),
    font_weight:Number(controls.weight.input.value),
-   background_image_url
+   background_image_url,
+   background_gradient:controls.gradient.input.value,
+   border_radius:Number(controls.radius.input.value),
+   shadow_style:controls.shadow.input.value
   };
   const {error}=await supabase.from("links").update(payload).eq("id",link.id).eq("profile_id",user.id);
   if(error)throw error;
