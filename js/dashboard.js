@@ -54,11 +54,23 @@ async function uploadLinkBackground(file,linkId){
 function styleControl(label,type,value,options){
  const wrap=document.createElement("label");wrap.textContent=label;
  let input;
+ if(type==="select"&&label==="Tipografía"){
+  input=document.createElement("select");input.hidden=true;
+  options.forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;input.append(o)});
+  input.value=String(value);
+  const picker=document.createElement("div");picker.className="font-picker";picker.style.position="relative";
+  const trigger=document.createElement("button");trigger.type="button";trigger.className="font-picker-trigger";trigger.style.cssText="width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:9px;background:#20152f;color:white;text-align:left;font-size:17px;cursor:pointer";
+  const menu=document.createElement("div");menu.className="font-picker-menu";menu.hidden=true;menu.style.cssText="position:absolute;z-index:30;top:calc(100% + 6px);left:0;right:0;max-height:260px;overflow:auto;padding:5px;border:1px solid var(--border);border-radius:11px;background:#21172f;box-shadow:0 12px 30px #0008";
+  const sync=()=>{trigger.textContent=input.value;trigger.style.fontFamily=input.value};
+  options.forEach(([v,t])=>{const option=document.createElement("button");option.type="button";option.textContent=t;option.style.cssText="display:block;width:100%;padding:11px 10px;border:0;border-radius:7px;background:transparent;color:#fff;text-align:left;font-size:18px;cursor:pointer";option.style.fontFamily=v;option.addEventListener("click",()=>{input.value=v;input.dispatchEvent(new Event("change",{bubbles:true}));sync();menu.hidden=true});menu.append(option)});
+  trigger.addEventListener("click",()=>{menu.hidden=!menu.hidden});
+  picker.append(trigger,menu);wrap.append(input,picker);sync();
+  return {wrap,input};
+ }
  if(type==="select"){
   input=document.createElement("select");
-  options.forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;if(label==="Tipografía")o.style.fontFamily=v;input.append(o)});
+  options.forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;input.append(o)});
   input.value=String(value);
-  if(label==="Tipografía"){input.style.fontFamily=input.value;input.addEventListener("change",()=>{input.style.fontFamily=input.value})}
  }else{
   input=document.createElement("input");input.type=type;
   if(type!=="file"&&type!=="checkbox")input.value=value;
