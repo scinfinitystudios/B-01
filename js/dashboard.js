@@ -87,70 +87,56 @@ async function saveLinkStyle(link,controls,saveButton){
  finally{saveButton.disabled=false}
 }
 let activeLinkDrag=null;
-function linkDragMove(clientX,clientY){
- if(!activeLinkDrag)return;
- const hit=document.elementFromPoint(clientX,clientY);
- const target=hit?.closest?.(".link-entry");
- const list=$("linksList"),dragged=activeLinkDrag.entry;
+function moveDragGhost(x,y){
+ const d=activeLinkDrag;if(!d?.ghost)return;
+ d.ghost.style.transform="translate3d("+x+"px,"+y+"px,0) translate3d(-50%,-50%,0) scale(1.025)";
+}
+function linkDragMove(x,y){
+ const d=activeLinkDrag;if(!d)return;
+ moveDragGhost(x,y);
+ const target=document.elementFromPoint(x,y)?.closest?.(".link-entry");
+ const list=$("linksList"),dragged=d.entry;
  if(!target||target===dragged||!list.contains(target))return;
  const rect=target.getBoundingClientRect();
- if(clientY<rect.top+rect.height/2){
-  if(dragged.nextElementSibling!==target)list.insertBefore(dragged,target);
- }else if(target.nextElementSibling!==dragged){
-  list.insertBefore(dragged,target.nextElementSibling);
- }
- activeLinkDrag.moved=true;
-}
-async function linkDragFinish(){
- if(!activeLinkDrag)return;
- const dragged=activeLinkDrag.entry,moved=activeLinkDrag.moved;
- activeLinkDrag=null;
- dragged.classList.remove("is-dragging");
- document.body.classList.remove("link-reordering");
- if(moved)await persistLinkOrder();
+ if(y<rect.top+rect.height/2){if(dragged.nextElementSibling!==target)list.insertBefore(dragged,target)}
+ else if(target.nextElementSibling!==dragged)list.insertBefore(dragged,target.nextElementSibling);
+ d.moved=true;
 }
 async function persistLinkOrder(){
  const entries=[...$("linksList").querySelectorAll(":scope > .link-entry")];
- try{
-  for(let index=0;index<entries.length;index++){
-   const {error}=await supabase.from("links").update({sort_order:(index+1)*10}).eq("id",entries[index].dataset.linkId).eq("profile_id",user.id);
-   if(error)throw error;
-  }
-  message("editorStatus","Nuevo orden guardado.");
- }catch(error){
-  message("editorStatus","No se pudo guardar el orden: "+errorText(error));
-  await loadLinks();
- }
+ try{for(let i=0;i<entries.length;i++){const {error}=await supabase.from("links").update({sort_order:(i+1)*10}).eq("id",entries[i].dataset.linkId).eq("profile_id",user.id);if(error)throw error}message("editorStatus","Nuevo orden guardado.")}
+ catch(error){message("editorStatus","No se pudo guardar el orden: "+errorText(error));await loadLinks()}
+}
+async function linkDragFinish(){
+ if(!activeLinkDrag)return;
+ const d=activeLinkDrag;activeLinkDrag=null;
+ d.ghost?.classList.add("link-drag-settle");
+ d.entry.classList.remove("is-dragging");
+ document.body.classList.remove("link-reordering");
+ setTimeout(()=>d.ghost?.remove(),180);
+ if(d.moved)await persistLinkOrder();
+}
+function startLinkDrag(entry,x,y){
+ if(activeLinkDrag)return;
+ const rect=entry.getBoundingClientRect();
+ const ghost=entry.cloneNode(true);
+ ghost.classList.add("link-drag-ghost");
+ ghost.style.width=rect.width+"px";
+ ghost.style.left="0";ghost.style.top="0";
+ document.body.append(ghost);
+ activeLinkDrag={entry,ghost,moved:false};
+ entry.classList.add("is-dragging");
+ document.body.classList.add("link-reordering");
+ moveDragGhost(x,y);
 }
 function enableLinkDragging(handle,entry){
- handle.addEventListener("touchstart",event=>{
-  if(event.touches.length!==1)return;
-  const touch=event.touches[0];
-  activeLinkDrag={entry,moved:false};
-  entry.classList.add("is-dragging");
-  document.body.classList.add("link-reordering");
-  event.preventDefault();
- },{passive:false});
- handle.addEventListener("mousedown",event=>{
-  if(event.button!==0)return;
-  activeLinkDrag={entry,moved:false};
-  entry.classList.add("is-dragging");
-  document.body.classList.add("link-reordering");
-  event.preventDefault();
- });
+ handle.addEventListener("touchstart",e=>{if(e.touches.length!==1)return;const t=e.touches[0];e.preventDefault();startLinkDrag(entry,t.clientX,t.clientY)},{passive:false});
+ handle.addEventListener("mousedown",e=>{if(e.button!==0)return;e.preventDefault();startLinkDrag(entry,e.clientX,e.clientY)});
 }
-document.addEventListener("touchmove",event=>{
- if(!activeLinkDrag||event.touches.length!==1)return;
- const touch=event.touches[0];
- event.preventDefault();
- linkDragMove(touch.clientX,touch.clientY);
-},{passive:false});
+document.addEventListener("touchmove",e=>{if(!activeLinkDrag||e.touches.length!==1)return;const t=e.touches[0];e.preventDefault();linkDragMove(t.clientX,t.clientY)},{passive:false});
 document.addEventListener("touchend",()=>{if(activeLinkDrag)linkDragFinish()});
 document.addEventListener("touchcancel",()=>{if(activeLinkDrag)linkDragFinish()});
-document.addEventListener("mousemove",event=>{
- if(!activeLinkDrag)return;
- linkDragMove(event.clientX,event.clientY);
-});
+document.addEventListener("mousemove",e=>{if(activeLinkDrag)linkDragMove(e.clientX,e.clientY)});
 document.addEventListener("mouseup",()=>{if(activeLinkDrag)linkDragFinish()});
 async function loadLinks(){
  const {data,error}=await supabase.from("links").select("*").eq("profile_id",user.id).order("sort_order").order("created_at");
