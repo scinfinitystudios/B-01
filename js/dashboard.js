@@ -41,8 +41,8 @@ async function loadProfile(){
  if(!data){profileExists=false;showEditor();$("welcomeText").textContent="Completa tu perfil para comenzar.";
   $("username").value=(user.email||"usuario").split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g,"").slice(0,24)||"usuario";
   $("displayName").value=user.user_metadata?.display_name||"";
-  profile={id:user.id,username:$("username").value,display_name:"",bio:"",avatar_url:null,is_published:false,page_background:"purple-galaxy"};$("pageBackground").value="purple-galaxy";$("cardBackground").value="purple-galaxy";previewPageBackground();previewCardBackground();renderAvatar(null,$("displayName").value);
- }else{profileExists=true;profile=data;$("username").value=data.username;$("displayName").value=data.display_name;$("bioText").value=data.bio||"";$("pageBackground").value=data.page_background||"purple-galaxy";$("cardBackground").value=data.card_background||"purple-galaxy";previewPageBackground();previewCardBackground();renderAvatar(data.avatar_url,data.display_name||data.username);}
+  profile={id:user.id,username:$("username").value,display_name:"",bio:"",avatar_url:null,is_published:false,page_background:"purple-galaxy",profile_layout:"classic"};$("profileLayout").value="classic";$("pageBackground").value="purple-galaxy";$("cardBackground").value="purple-galaxy";previewPageBackground();previewCardBackground();renderAvatar(null,$("displayName").value);
+ }else{profileExists=true;profile=data;$("username").value=data.username;$("displayName").value=data.display_name;$("bioText").value=data.bio||"";$("pageBackground").value=data.page_background||"purple-galaxy";$("cardBackground").value=data.card_background||"purple-galaxy";$("profileLayout").value=data.profile_layout||"classic";previewPageBackground();previewCardBackground();renderAvatar(data.avatar_url,data.display_name||data.username);}
  $("welcomeText").textContent=user.email||"Sesión iniciada";
  renderPublish();await loadLinks();showEditor();
 }
@@ -221,6 +221,7 @@ $("avatarFile").addEventListener("change",e=>{
 });
 $("pageBackground").addEventListener("change",previewPageBackground);
 $("cardBackground").addEventListener("change",previewCardBackground);
+$("profileLayout").addEventListener("change",()=>{const p=$("profileLayoutPreview");if(p)p.dataset.layout=$("profileLayout").value;});
 $("profileForm").addEventListener("submit",async e=>{
  e.preventDefault();clearMessage("editorStatus");
  const username=$("username").value.trim().toLowerCase();
@@ -228,7 +229,7 @@ $("profileForm").addEventListener("submit",async e=>{
  const submit=e.submitter;if(submit)submit.disabled=true;
  try{
   const avatar_url=await uploadSelectedAvatar();
-  const payload={id:user.id,username,display_name:$("displayName").value.trim(),bio:$("bioText").value.trim(),avatar_url,page_background:$("pageBackground").value,card_background:$("cardBackground").value};
+  const payload={id:user.id,username,display_name:$("displayName").value.trim(),bio:$("bioText").value.trim(),avatar_url,page_background:$("pageBackground").value,card_background:$("cardBackground").value,profile_layout:$("profileLayout").value};
   const {data,error}=await supabase.from("profiles").upsert(payload).select().single();
   if(error)throw error;
   profile={...profile,...data};profileExists=true;
