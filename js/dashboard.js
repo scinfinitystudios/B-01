@@ -38,17 +38,34 @@ $("authForm").addEventListener("submit",async e=>{e.preventDefault();clearMessag
 $("profileForm").addEventListener("submit",async e=>{e.preventDefault();clearMessage("editorStatus");const username=$("username").value.trim().toLowerCase();if(!/^[a-z0-9_]{3,30}$/.test(username)){message("editorStatus","El usuario debe tener 3 a 30 caracteres: letras minúsculas, números o guion bajo.");return}
  const payload={id:user.id,username,display_name:$("displayName").value.trim(),bio:$("bioText").value.trim(),avatar_url:$("avatarUrl").value.trim()||null};
  const {data,error}=await supabase.from("profiles").upsert(payload).select().single();if(error){message("editorStatus",error.code==="23505"?"Ese nombre de usuario ya está ocupado. Elige otro.":errorText(error));return}profile={...profile,...data};profileExists=true;renderPublish();message("editorStatus","Perfil guardado correctamente.")});
+async function ensureProfileSaved(){
+ const username=$("username").value.trim().toLowerCase();
+ if(!/^[a-z0-9_]{3,30}$/.test(username)){
+  throw new Error("Completa un nombre de usuario válido (3 a 30 caracteres, letras, números o guion bajo).");
+ }
+ const payload={
+  id:user.id,
+  username,
+  display_name:$("displayName").value.trim(),
+  bio:$("bioText").value.trim(),
+  avatar_url:$("avatarUrl").value.trim()||null
+ };
+ const {data,error}=await supabase.from("profiles").upsert(payload,{onConflict:"id"}).select().single();
+ if(error)throw error;
+ profile=data;
+ profileExists=true;
+ renderPublish();
+ return data;
+}
+
 $("linkForm").addEventListener("submit",async e=>{
  e.preventDefault();
  clearMessage("editorStatus");
- if(!profileExists || !profile?.id){
-  message("editorStatus","Primero guarda tu perfil antes de añadir enlaces.");
-  return;
- }
  const title=$("linkTitle").value.trim();
  const rawUrl=$("linkUrl").value.trim();
+ if(!title){message("editorStatus","Escribe un nombre para el enlace.");return}
  let parsedUrl;
- try{parsedUrl=new URL(rawUrl)}catch{message("editorStatus","Escribe una dirección web válida, por ejemplo https://instagram.com/tuusuario");return}
+ try{parsedUrl=new URL(rawUrl)}catch{message("editorStatus","Escribe una dirección válida, por ejemplo https://instagram.com/tuusuario");return}
  if(!["http:","https:"].includes(parsedUrl.protocol)){
   message("editorStatus","El enlace debe comenzar con http:// o https://.");
   return;
@@ -56,16 +73,18 @@ $("linkForm").addEventListener("submit",async e=>{
  const submit=e.submitter;
  if(submit)submit.disabled=true;
  try{
+  const savedProfile=await ensureProfileSaved();
   const {error}=await supabase.from("links").insert({
-   profile_id:profile.id,
+   profile_id:savedProfile.id,
    title,
    url:parsedUrl.href
   });
   if(error)throw error;
   $("linkForm").reset();
   await loadLinks();
-  message("editorStatus","Enlace guardado correctamente.");
+  message("editorStatus","Enlace guardado correctamente en tu perfil.");
  }catch(error){
+  console.error("Error al guardar enlace:",error);
   message("editorStatus","No se pudo guardar el enlace: "+errorText(error));
  }finally{
   if(submit)submit.disabled=false;
