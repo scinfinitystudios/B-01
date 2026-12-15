@@ -221,7 +221,10 @@ $("avatarFile").addEventListener("change",e=>{
 });
 $("pageBackground").addEventListener("change",previewPageBackground);
 $("cardBackground").addEventListener("change",previewCardBackground);
-$("profileLayout").addEventListener("change",()=>{const p=$("profileLayoutPreview");if(p)p.dataset.layout=$("profileLayout").value;});
+function syncProfileLayoutChoices(){const value=$("profileLayout").value;document.querySelectorAll("[data-layout-choice]").forEach(button=>{const active=button.dataset.layoutChoice===value;button.setAttribute("aria-pressed",String(active));});const preview=$("profileLayoutPreview");if(preview)preview.dataset.selected=value;}
+$("profileLayout").addEventListener("change",syncProfileLayoutChoices);
+document.querySelectorAll("[data-layout-choice]").forEach(button=>button.addEventListener("click",()=>{$("profileLayout").value=button.dataset.layoutChoice;syncProfileLayoutChoices();}));
+syncProfileLayoutChoices();
 $("profileForm").addEventListener("submit",async e=>{
  e.preventDefault();clearMessage("editorStatus");
  const username=$("username").value.trim().toLowerCase();
