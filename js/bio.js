@@ -65,7 +65,7 @@ async function loadPublicProfile() {
 
   const { data: profile, error } = await supabase
     .from("profiles")
-    .select("id,username,display_name,bio,avatar_url,is_published")
+    .select("id,username,display_name,bio,avatar_url,is_published,page_background")
     .eq("username", username)
     .eq("is_published", true)
     .maybeSingle();
@@ -75,6 +75,8 @@ async function loadPublicProfile() {
     return;
   }
 
+  const pageBackgrounds={"purple-galaxy":"radial-gradient(ellipse at 78% 5%,rgba(128,72,220,.35),transparent 55%),#100b1c","midnight":"linear-gradient(145deg,#080b16,#151c2c)","plum":"linear-gradient(145deg,#24102f,#51204f)","ocean":"linear-gradient(145deg,#071b2c,#123e50)","custom":"linear-gradient(145deg,#080808,#202020)"};
+  document.body.style.background=pageBackgrounds[profile.page_background]||pageBackgrounds["purple-galaxy"];
   const displayName = profile.display_name || profile.username || "BioLINK";
   document.title = displayName + " | BioLink Pro";
   $("name").textContent = displayName;
