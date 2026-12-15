@@ -117,6 +117,7 @@ async function loadPublicProfile() {
     const bgColor = validColor(link.background_color, "#34204f");
     const textColor = validColor(link.text_color, "#ffffff");
     anchor.style.backgroundColor = bgColor;
+    anchor.style.backgroundImage = "none";
     anchor.style.color = textColor;
     anchor.style.fontFamily = fontFamily;
     anchor.style.fontSize = fontSize + "px";
@@ -133,6 +134,7 @@ async function loadPublicProfile() {
 
     const symbol = document.createElement("span");
     symbol.className = "link-symbol";
+    symbol.style.color = textColor;
     symbol.setAttribute("aria-hidden", "true");
     symbol.textContent = linkSymbol(link.title || "", href);
 
