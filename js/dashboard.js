@@ -56,8 +56,9 @@ function styleControl(label,type,value,options){
  let input;
  if(type==="select"){
   input=document.createElement("select");
-  options.forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;input.append(o)});
+  options.forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;if(label==="Tipografía")o.style.fontFamily=v;input.append(o)});
   input.value=String(value);
+  if(label==="Tipografía"){input.style.fontFamily=input.value;input.addEventListener("change",()=>{input.style.fontFamily=input.value})}
  }else{
   input=document.createElement("input");input.type=type;
   if(type!=="file"&&type!=="checkbox")input.value=value;
