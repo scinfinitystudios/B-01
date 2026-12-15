@@ -48,16 +48,22 @@
     .share-profile{display:inline-flex;align-items:center;justify-content:center;gap:9px;margin:22px auto 0;padding:11px 17px;border:1px solid rgba(210,185,255,.3);border-radius:999px;background:#ffffff0b;color:#f5eaff;font:600 13px Inter,Arial,sans-serif;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
     .share-profile:hover,.share-profile:focus-visible{background:#ffffff18;border-color:#c49aff;transform:translateY(-1px);outline:none}
     .share-profile:active{transform:scale(.98)}
-    /* Diseño destacado: cabecera visual, avatar superpuesto y enlaces tipo acción */
-    .public-card[data-layout="spotlight"]{padding:0 26px 30px;border-radius:30px;overflow:hidden}
-    .public-card[data-layout="spotlight"]:before{inset:0 0 auto;height:190px;width:100%;background:radial-gradient(circle at 25% 20%,#e1bdff88,transparent 36%),linear-gradient(125deg,#8e4bd0,#43215f 62%,#21132f);border-radius:0}
-    .public-card[data-layout="spotlight"] .avatar-slot{width:132px;height:132px;margin:116px auto 20px;z-index:1}
-    .public-card[data-layout="spotlight"] .public-avatar,.public-card[data-layout="spotlight"] .public-initial{width:132px;height:132px;border:5px solid #241632;box-shadow:0 0 0 2px #d6b5ff,0 12px 32px #0008}
-    .public-card[data-layout="spotlight"] .public-name{font-size:clamp(31px,8vw,40px);letter-spacing:-1.5px}
-    .public-card[data-layout="spotlight"] .public-bio{font-size:15px;max-width:360px;margin:10px auto 25px}
-    .public-card[data-layout="spotlight"] .public-links{gap:10px}
-    .public-card[data-layout="spotlight"] .public-link{min-height:58px;border-radius:999px;justify-content:flex-start;padding:10px 17px}
-    .public-card[data-layout="spotlight"] .link-symbol{border-radius:50%;width:36px;height:36px;flex-basis:36px}
+    /* Diseño profesional: portada editorial, identidad en dos columnas y enlaces tipo panel */
+    .public-card[data-layout="spotlight"]{position:relative;display:grid;grid-template-columns:104px minmax(0,1fr);grid-template-rows:150px auto auto auto;column-gap:20px;align-items:center;padding:0 28px 30px;border-radius:28px;overflow:hidden;text-align:left}
+    .public-card[data-layout="spotlight"]:before{inset:0 0 auto;height:116px;width:100%;background:radial-gradient(circle at 82% 5%,#e8ceff88,transparent 34%),linear-gradient(112deg,#63368d,#35204d 65%,#1e172a);border-radius:0}
+    .public-card[data-layout="spotlight"]:after{content:"";position:absolute;top:108px;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,#d9b8ff88,transparent)}
+    .public-card[data-layout="spotlight"] .avatar-slot{grid-column:1;grid-row:1;width:104px;height:104px;margin:45px 0 0;z-index:1;align-self:center}
+    .public-card[data-layout="spotlight"] .public-avatar,.public-card[data-layout="spotlight"] .public-initial{width:104px;height:104px;border:4px solid #21152f;box-shadow:0 0 0 2px #d6b5ff,0 12px 30px #0008}
+    .public-card[data-layout="spotlight"] .public-name{grid-column:2;grid-row:1;align-self:end;margin:0 0 5px;font-size:clamp(25px,6vw,34px);letter-spacing:-1.2px;text-align:left}
+    .public-card[data-layout="spotlight"] .public-bio{grid-column:2;grid-row:1;align-self:start;margin:calc(50% + 3px) 0 0;max-width:none;font-size:13px;line-height:1.5;text-align:left}
+    .public-card[data-layout="spotlight"] .public-links{grid-column:1 / -1;grid-row:2;gap:11px;margin-top:8px}
+    .public-card[data-layout="spotlight"] .public-link{position:relative;min-height:64px;justify-content:flex-start;gap:13px;padding:10px 16px;border-radius:13px;border:1px solid #c8a6ed35;border-left:3px solid #b98be9;background:linear-gradient(100deg,#ffffff12,#ffffff06);box-shadow:0 7px 20px #0002;text-align:left}
+    .public-card[data-layout="spotlight"] .public-link:after{content:"↗";margin-left:auto;color:#d9b8ff;font-size:18px;opacity:.9}
+    .public-card[data-layout="spotlight"] .public-link:hover{transform:translateX(3px);border-color:#d4b0ff88}
+    .public-card[data-layout="spotlight"] .link-symbol{border-radius:10px;width:39px;height:39px;flex-basis:39px;background:#b78be926;border:1px solid #d5b7ff35;font-size:17px}
+    .public-card[data-layout="spotlight"] .share-profile{grid-column:1 / -1;justify-self:center;margin-top:22px}
+    .public-card[data-layout="spotlight"] .public-status{grid-column:1 / -1;text-align:center}
+    @media(max-width:380px){.public-card[data-layout="spotlight"]{grid-template-columns:82px minmax(0,1fr);column-gap:13px;padding-left:17px;padding-right:17px}.public-card[data-layout="spotlight"] .avatar-slot,.public-card[data-layout="spotlight"] .public-avatar,.public-card[data-layout="spotlight"] .public-initial{width:82px;height:82px}.public-card[data-layout="spotlight"] .public-name{font-size:24px}.public-card[data-layout="spotlight"] .public-bio{font-size:12px}}
     /* Diseño compacto: encabezado horizontal y enlaces en dos columnas */
     .public-card[data-layout="compact"]{display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:14px;align-items:center;padding:22px 18px 20px;border-radius:20px;text-align:left}
     .public-card[data-layout="compact"]:before{inset:0 0 auto;height:3px;width:100%;background:linear-gradient(90deg,#6e45a0,#b78bff,#456d9e)}
