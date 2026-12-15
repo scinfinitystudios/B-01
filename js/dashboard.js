@@ -42,12 +42,100 @@ async function loadProfile(){
  $("welcomeText").textContent=user.email||"Sesión iniciada";
  renderPublish();await loadLinks();showEditor();
 }
+async function uploadLinkBackground(file,linkId){
+ const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"})[file.type];
+ if(!ext)throw new Error("La imagen debe ser JPG, PNG o WEBP.");
+ if(file.size>5*1024*1024)throw new Error("La imagen de fondo no puede superar 5 MB.");
+ const path=user.id+"/"+linkId+"-"+Date.now()+"."+ext;
+ const {error}=await supabase.storage.from("link-backgrounds").upload(path,file,{contentType:file.type,cacheControl:"3600",upsert:false});
+ if(error)throw error;
+ return supabase.storage.from("link-backgrounds").getPublicUrl(path).data.publicUrl;
+}
+function styleControl(label,type,value,options){
+ const wrap=document.createElement("label");wrap.textContent=label;
+ let input;
+ if(type==="select"){
+  input=document.createElement("select");
+  options.forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;input.append(o)});
+  input.value=String(value);
+ }else{
+  input=document.createElement("input");input.type=type;
+  if(type!=="file"&&type!=="checkbox")input.value=value;
+ }
+ wrap.append(input);return {wrap,input};
+}
+async function saveLinkStyle(link,controls,saveButton){
+ saveButton.disabled=true;
+ try{
+  let background_image_url=link.background_image_url||null;
+  const file=controls.image.input.files?.[0];
+  if(file)background_image_url=await uploadLinkBackground(file,link.id);
+  if(controls.clearImage.input.checked)background_image_url=null;
+  const payload={
+   background_color:controls.bg.input.value,
+   text_color:controls.text.input.value,
+   font_family:controls.font.input.value,
+   font_size:Number(controls.size.input.value),
+   font_weight:Number(controls.weight.input.value),
+   background_image_url
+  };
+  const {error}=await supabase.from("links").update(payload).eq("id",link.id).eq("profile_id",user.id);
+  if(error)throw error;
+  message("editorStatus","Diseño del botón guardado.");
+  await loadLinks();
+ }catch(error){message("editorStatus","No se pudo guardar el diseño: "+errorText(error))}
+ finally{saveButton.disabled=false}
+}
+async function moveLink(linkId,direction){
+ try{
+  const {data,error}=await supabase.from("links").select("id,sort_order,created_at").eq("profile_id",user.id).order("sort_order").order("created_at");
+  if(error)throw error;
+  const from=data.findIndex(x=>x.id===linkId),to=from+direction;
+  if(from<0||to<0||to>=data.length)return;
+  [data[from],data[to]]=[data[to],data[from]];
+  const updates=await Promise.all(data.map((item,index)=>supabase.from("links").update({sort_order:(index+1)*10}).eq("id",item.id).eq("profile_id",user.id)));
+  const failed=updates.find(x=>x.error);if(failed?.error)throw failed.error;
+  await loadLinks();message("editorStatus","Orden de enlaces actualizado.");
+ }catch(error){message("editorStatus","No se pudo cambiar el orden: "+errorText(error))}
+}
 async function loadLinks(){
  const {data,error}=await supabase.from("links").select("*").eq("profile_id",user.id).order("sort_order").order("created_at");
  if(error)throw error;
  const list=$("linksList");list.replaceChildren();
  if(!data.length){const p=document.createElement("p");p.className="muted";p.textContent="Todavía no agregaste enlaces.";list.append(p);return}
- data.forEach(link=>{const row=document.createElement("div");row.className="link-item";const info=document.createElement("div");const title=document.createElement("strong");title.textContent=link.title;const url=document.createElement("small");url.textContent=link.url;info.append(title,url);const del=document.createElement("button");del.className="small-btn danger";del.type="button";del.textContent="Eliminar";del.addEventListener("click",()=>deleteLink(link.id));row.append(info,del);list.append(row)});
+ data.forEach((link,index)=>{
+  const row=document.createElement("div");row.className="link-item";
+  const info=document.createElement("div");info.className="link-main";
+  const title=document.createElement("strong");title.textContent=link.title;
+  const url=document.createElement("small");url.textContent=link.url;
+  info.append(title,url);
+  const actions=document.createElement("div");actions.className="link-actions";
+  const up=document.createElement("button");up.className="small-btn";up.type="button";up.textContent="↑";up.title="Mover hacia arriba";up.disabled=index===0;up.addEventListener("click",()=>moveLink(link.id,-1));
+  const down=document.createElement("button");down.className="small-btn";down.type="button";down.textContent="↓";down.title="Mover hacia abajo";down.disabled=index===data.length-1;down.addEventListener("click",()=>moveLink(link.id,1));
+  const customize=document.createElement("button");customize.className="small-btn";customize.type="button";customize.textContent="Diseño";customize.addEventListener("click",()=>{panel.classList.toggle("hidden")});
+  const del=document.createElement("button");del.className="small-btn danger";del.type="button";del.textContent="Eliminar";del.addEventListener("click",()=>deleteLink(link.id));
+  actions.append(up,down,customize,del);row.append(info,actions);list.append(row);
+
+  const panel=document.createElement("div");panel.className="link-style-editor hidden";
+  const bg=styleControl("Color de fondo","color",link.background_color||"#34204f");
+  const text=styleControl("Color de letra","color",link.text_color||"#ffffff");
+  const font=styleControl("Tipografía","select",link.font_family||"Inter",[["Inter","Inter"],["Arial","Arial"],["Georgia","Georgia"],["Verdana","Verdana"],["Trebuchet MS","Trebuchet MS"],["Courier New","Courier New"]]);
+  const size=styleControl("Tamaño de letra","select",link.font_size||15,[[12,"12 px"],[13,"13 px"],[14,"14 px"],[15,"15 px"],[16,"16 px"],[18,"18 px"],[20,"20 px"],[22,"22 px"],[24,"24 px"]]);
+  const weight=styleControl("Grosor de letra","select",link.font_weight||700,[[400,"Normal"],[500,"Medio"],[600,"Seminegrita"],[700,"Negrita"],[800,"Extra negrita"],[900,"Máximo"]]);
+  const image=styleControl("Imagen de fondo (opcional)","file","");
+  image.input.accept="image/jpeg,image/png,image/webp";
+  const clearImage=styleControl("Quitar imagen de fondo","checkbox","");
+  const preview=document.createElement("div");preview.className="link-style-preview wide";preview.textContent=link.title;
+  const applyPreview=()=>{preview.style.backgroundColor=bg.input.value;preview.style.color=text.input.value;preview.style.fontFamily=font.input.value;preview.style.fontSize=size.input.value+"px";preview.style.fontWeight=weight.input.value;if(link.background_image_url)preview.style.backgroundImage="linear-gradient(#0004,#0004),url("+JSON.stringify(link.background_image_url)+")";preview.style.backgroundSize="cover";preview.style.backgroundPosition="center"};
+  [bg.input,text.input,font.input,size.input,weight.input].forEach(el=>el.addEventListener("change",applyPreview));
+  image.input.addEventListener("change",()=>{const file=image.input.files?.[0];if(file){const local=URL.createObjectURL(file);preview.style.backgroundImage="linear-gradient(#0004,#0004),url("+JSON.stringify(local)+")";preview.style.backgroundSize="cover";preview.style.backgroundPosition="center"}});
+  applyPreview();
+  const save=document.createElement("button");save.type="button";save.className="button wide";save.textContent="Guardar diseño";
+  const controls={bg,text,font,size,weight,image,clearImage};
+  save.addEventListener("click",()=>saveLinkStyle(link,controls,save));
+  [bg.wrap,text.wrap,font.wrap,size.wrap,weight.wrap,image.wrap,clearImage.wrap].forEach(x=>panel.append(x));
+  panel.append(preview,save);list.append(panel);
+ });
 }
 $("toggleAuth").addEventListener("click",()=>{signupMode=!signupMode;$("authTitle").textContent=signupMode?"Crear cuenta":"Inicia sesión";$("authDescription").textContent=signupMode?"Regístrate para crear y administrar tu BioLINK.":"Accede para administrar tu BioLINK.";$("signupNameWrap").classList.toggle("hidden",!signupMode);$("authSubmit").textContent=signupMode?"Crear cuenta":"Entrar";$("toggleAuth").textContent=signupMode?"Ya tengo cuenta":"Crear cuenta";$("authPassword").autocomplete=signupMode?"new-password":"current-password";clearMessage("authStatus")});
 $("authForm").addEventListener("submit",async e=>{e.preventDefault();clearMessage("authStatus");$("authSubmit").disabled=true;try{
@@ -107,10 +195,14 @@ $("linkForm").addEventListener("submit",async e=>{
  if(submit)submit.disabled=true;
  try{
   const savedProfile=await ensureProfileSaved();
+  const {data:lastLinks,error:lastError}=await supabase.from("links").select("sort_order").eq("profile_id",savedProfile.id).order("sort_order",{ascending:false}).limit(1);
+  if(lastError)throw lastError;
+  const nextOrder=(lastLinks?.[0]?.sort_order||0)+10;
   const {error}=await supabase.from("links").insert({
    profile_id:savedProfile.id,
    title,
-   url:parsedUrl.href
+   url:parsedUrl.href,
+   sort_order:nextOrder
   });
   if(error)throw error;
   $("linkForm").reset();
