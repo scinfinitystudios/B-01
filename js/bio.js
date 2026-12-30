@@ -8,6 +8,7 @@ const supabase = createClient(
 const $ = (id) => document.getElementById(id);
 const username = new URLSearchParams(location.search).get("u");
 const status = $("publicStatus");
+let isProfileOwner = false;
 
 function setStatus(message, type = "") {
   status.textContent = message;
@@ -75,6 +76,16 @@ async function loadPublicProfile() {
     return;
   }
 
+  const { data: { session } } = await supabase.auth.getSession();
+  isProfileOwner = session?.user?.id === profile.id;
+  if (!isProfileOwner) {
+    const { error: viewError } = await supabase.from("analytics_events").insert({
+      profile_id: profile.id,
+      event_type: "view"
+    });
+    if (viewError) console.warn("No se pudo registrar la visita:", viewError);
+  }
+
   const pageBackgrounds={"purple-galaxy":"radial-gradient(ellipse at 78% 5%,rgba(128,72,220,.35),transparent 55%),#100b1c","midnight":"linear-gradient(145deg,#080b16,#151c2c)","plum":"linear-gradient(145deg,#24102f,#51204f)","ocean":"linear-gradient(145deg,#071b2c,#123e50)","custom":"linear-gradient(145deg,#080808,#202020)"};
   document.body.style.background=pageBackgrounds[profile.page_background]||pageBackgrounds["purple-galaxy"];
   const cardBackgrounds={"purple-galaxy":"linear-gradient(145deg,rgba(43,29,64,.96),rgba(20,14,32,.98))","deep-purple":"linear-gradient(145deg,#48236c,#21102f)","lavender":"linear-gradient(145deg,#624a83,#342544)","midnight":"linear-gradient(145deg,#20283b,#101522)","ocean":"linear-gradient(145deg,#16465b,#102536)","rose":"linear-gradient(145deg,#632b60,#2b1737)","custom":"linear-gradient(145deg,#252525,#101010)"};
@@ -106,7 +117,7 @@ async function loadPublicProfile() {
 
   const { data: links, error: linksError } = await supabase
     .from("links")
-    .select("title,url,background_color,text_color,background_image_url,background_gradient,font_family,font_size,font_weight,border_radius,shadow_style")
+    .select("id,title,url,background_color,text_color,background_image_url,background_gradient,font_family,font_size,font_weight,border_radius,shadow_style")
     .eq("profile_id", profile.id)
     .eq("is_active", true)
     .order("sort_order", { ascending: true });
@@ -168,6 +179,16 @@ async function loadPublicProfile() {
     label.textContent = link.title || "Abrir enlace";
 
     anchor.append(symbol, label);
+    anchor.addEventListener("click", () => {
+      if (isProfileOwner) return;
+      supabase.from("analytics_events").insert({
+        profile_id: profile.id,
+        link_id: link.id,
+        event_type: "click"
+      }).then(({ error: clickError }) => {
+        if (clickError) console.warn("No se pudo registrar el clic:", clickError);
+      });
+    });
     list.append(anchor);
   });
 
