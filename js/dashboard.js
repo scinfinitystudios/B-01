@@ -222,8 +222,25 @@ $("avatarFile").addEventListener("change",e=>{
 $("pageBackground").addEventListener("change",previewPageBackground);
 $("cardBackground").addEventListener("change",previewCardBackground);
 function syncProfileLayoutChoices(){const value=$("profileLayout").value;document.querySelectorAll("[data-layout-choice]").forEach(button=>{const active=button.dataset.layoutChoice===value;button.setAttribute("aria-pressed",String(active));});const preview=$("profileLayoutPreview");if(preview)preview.dataset.selected=value;}
-$("profileLayout").addEventListener("change",syncProfileLayoutChoices);
-document.querySelectorAll("[data-layout-choice]").forEach(button=>button.addEventListener("click",()=>{$("profileLayout").value=button.dataset.layoutChoice;syncProfileLayoutChoices();}));
+let layoutSaveTimer=null;
+async function saveSelectedLayout(){
+ const value=$("profileLayout").value;
+ syncProfileLayoutChoices();
+ if(!profileExists||!user)return;
+ clearTimeout(layoutSaveTimer);
+ layoutSaveTimer=setTimeout(async()=>{
+  document.querySelectorAll("[data-layout-choice]").forEach(button=>button.disabled=true);
+  try{
+   const {data,error}=await supabase.from("profiles").update({profile_layout:value}).eq("id",user.id).select().single();
+   if(error)throw error;
+   profile={...profile,...data};
+   message("editorStatus","Diseño "+({classic:"Clásico",spotlight:"Profesional",compact:"Compacto"}[value]||value)+" guardado. Abre o actualiza tu BioLINK para ver el cambio.");
+  }catch(error){message("editorStatus","No se pudo guardar el diseño: "+errorText(error));}
+  finally{document.querySelectorAll("[data-layout-choice]").forEach(button=>button.disabled=false);}
+ },120);
+}
+$("profileLayout").addEventListener("change",saveSelectedLayout);
+document.querySelectorAll("[data-layout-choice]").forEach(button=>button.addEventListener("click",()=>{$("profileLayout").value=button.dataset.layoutChoice;saveSelectedLayout();}));
 syncProfileLayoutChoices();
 $("profileForm").addEventListener("submit",async e=>{
  e.preventDefault();clearMessage("editorStatus");
