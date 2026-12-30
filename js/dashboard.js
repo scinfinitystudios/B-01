@@ -44,7 +44,7 @@ async function loadProfile(){
   profile={id:user.id,username:$("username").value,display_name:"",bio:"",avatar_url:null,is_published:false,page_background:"purple-galaxy",profile_layout:"classic"};$("profileLayout").value="classic";syncProfileLayoutChoices();$("pageBackground").value="purple-galaxy";$("cardBackground").value="purple-galaxy";previewPageBackground();previewCardBackground();renderAvatar(null,$("displayName").value);
  }else{profileExists=true;profile=data;$("username").value=data.username;$("displayName").value=data.display_name;$("bioText").value=data.bio||"";$("pageBackground").value=data.page_background||"purple-galaxy";$("cardBackground").value=data.card_background||"purple-galaxy";$("profileLayout").value=data.profile_layout||"classic";syncProfileLayoutChoices();previewPageBackground();previewCardBackground();renderAvatar(data.avatar_url,data.display_name||data.username);}
  $("welcomeText").textContent=user.email||"Sesión iniciada";
- renderPublish();await loadLinks();showEditor();
+ renderPublish();await loadLinks();await loadAnalytics();showEditor();
 }
 async function uploadLinkBackground(file,linkId){
  const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"})[file.type];
@@ -204,6 +204,34 @@ async function loadLinks(){
   panel.append(preview,save);entry.append(panel);
  });
 }
+async function loadAnalytics(){
+ const list=$("analyticsLinkList");
+ if(!user||!profile){list.textContent="Inicia sesión para consultar tus estadísticas.";return}
+ list.textContent="Cargando estadísticas…";
+ try{
+  const {data,error}=await supabase.rpc("get_profile_analytics",{p_profile_id:user.id});
+  if(error)throw error;
+  const stats=data||{};
+  const views=Number(stats.views)||0;
+  const clicks=Number(stats.clicks)||0;
+  $("analyticsViews").textContent=views.toLocaleString("es-PE");
+  $("analyticsClicks").textContent=clicks.toLocaleString("es-PE");
+  $("analyticsRate").textContent=(views?((clicks/views)*100):0).toFixed(1)+"%";
+  list.replaceChildren();
+  const links=Array.isArray(stats.links)?stats.links:[];
+  if(!links.length){list.textContent="Todavía no tienes enlaces registrados.";return}
+  links.sort((a,b)=>(Number(b.clicks)||0)-(Number(a.clicks)||0));
+  links.forEach(link=>{
+   const row=document.createElement("div");row.className="analytics-link-row";
+   const title=document.createElement("span");title.className="analytics-link-title";title.textContent=link.title||"Enlace";
+   const count=document.createElement("strong");count.className="analytics-link-count";count.textContent=(Number(link.clicks)||0).toLocaleString("es-PE")+" clics";
+   row.append(title,count);list.append(row);
+  });
+ }catch(error){
+  list.textContent="No se pudieron cargar las estadísticas: "+errorText(error);
+ }
+}
+$("refreshAnalytics").addEventListener("click",loadAnalytics);
 $("toggleAuth").addEventListener("click",()=>{signupMode=!signupMode;$("authTitle").textContent=signupMode?"Crear cuenta":"Inicia sesión";$("authDescription").textContent=signupMode?"Regístrate para crear y administrar tu BioLINK.":"Accede para administrar tu BioLINK.";$("signupNameWrap").classList.toggle("hidden",!signupMode);$("authSubmit").textContent=signupMode?"Crear cuenta":"Entrar";$("toggleAuth").textContent=signupMode?"Ya tengo cuenta":"Crear cuenta";$("authPassword").autocomplete=signupMode?"new-password":"current-password";clearMessage("authStatus")});
 $("authForm").addEventListener("submit",async e=>{e.preventDefault();clearMessage("authStatus");$("authSubmit").disabled=true;try{
  const email=$("authEmail").value.trim(),password=$("authPassword").value;
