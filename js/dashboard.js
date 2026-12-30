@@ -41,8 +41,8 @@ async function loadProfile(){
  if(!data){profileExists=false;showEditor();$("welcomeText").textContent="Completa tu perfil para comenzar.";
   $("username").value=(user.email||"usuario").split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g,"").slice(0,24)||"usuario";
   $("displayName").value=user.user_metadata?.display_name||"";
-  profile={id:user.id,username:$("username").value,display_name:"",bio:"",avatar_url:null,is_published:false,page_background:"purple-galaxy",profile_layout:"classic"};$("profileLayout").value="classic";$("pageBackground").value="purple-galaxy";$("cardBackground").value="purple-galaxy";previewPageBackground();previewCardBackground();renderAvatar(null,$("displayName").value);
- }else{profileExists=true;profile=data;$("username").value=data.username;$("displayName").value=data.display_name;$("bioText").value=data.bio||"";$("pageBackground").value=data.page_background||"purple-galaxy";$("cardBackground").value=data.card_background||"purple-galaxy";$("profileLayout").value=data.profile_layout||"classic";previewPageBackground();previewCardBackground();renderAvatar(data.avatar_url,data.display_name||data.username);}
+  profile={id:user.id,username:$("username").value,display_name:"",bio:"",avatar_url:null,is_published:false,page_background:"purple-galaxy",profile_layout:"classic"};$("profileLayout").value="classic";syncProfileLayoutChoices();$("pageBackground").value="purple-galaxy";$("cardBackground").value="purple-galaxy";previewPageBackground();previewCardBackground();renderAvatar(null,$("displayName").value);
+ }else{profileExists=true;profile=data;$("username").value=data.username;$("displayName").value=data.display_name;$("bioText").value=data.bio||"";$("pageBackground").value=data.page_background||"purple-galaxy";$("cardBackground").value=data.card_background||"purple-galaxy";$("profileLayout").value=data.profile_layout||"classic";syncProfileLayoutChoices();previewPageBackground();previewCardBackground();renderAvatar(data.avatar_url,data.display_name||data.username);}
  $("welcomeText").textContent=user.email||"Sesión iniciada";
  renderPublish();await loadLinks();showEditor();
 }
